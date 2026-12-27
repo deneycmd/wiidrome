@@ -1,0 +1,4 @@
+yournavidromeserver.com
+80
+yourname
+yourpassword
