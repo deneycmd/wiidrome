@@ -2,6 +2,7 @@
 #include <malloc.h>
 #include <string.h>
 #include "gfx.h"
+#include "letters.h"
 
 #define FIFO (256 * 1024)
 extern u8 console_font_8x16[];      /* the font libogc already ships with */
@@ -9,24 +10,26 @@ extern u8 console_font_8x16[];      /* the font libogc already ships with */
 static GXRModeObj *rm;
 static void *fb[2];
 static int cur;
-static u8 atlas[128 * 256 / 2] ATTRIBUTE_ALIGN(32);
+static u8 atlas[256 * 512 / 2] ATTRIBUTE_ALIGN(32);
 static GXTexObj tex;
 
-/* 16x16 letters in one small texture. Letter 0 is made solid so boxes and
+/* 32x32 letters in one texture: the first 256 are the font libogc has, then the
+   ones from letters.h. Letter 0 is made solid so boxes and
    text can be drawn without switching anything. */
 static void make_font(void) {
-    for (int c = 0; c < 256; c++)
+    int extra = sizeof letter_bits / sizeof letter_bits[0];
+    for (int c = 0; c < 256 + extra; c++)
         for (int y = 0; y < 16; y++) {
-            u8 bits = c ? console_font_8x16[c * 16 + y] : 0xFF;
+            u8 bits = c > 255 ? letter_bits[c - 256][y] : c ? console_font_8x16[c * 16 + y] : 0xFF;
             for (int x = 0; x < 8; x++) {
-                int px = c % 16 * 8 + x, py = c / 16 * 16 + y;
-                int at = (py / 8 * 16 + px / 8) * 32 + (py & 7) * 4 + (px & 7) / 2;
+                int px = c % 32 * 8 + x, py = c / 32 * 16 + y;
+                int at = (py / 8 * 32 + px / 8) * 32 + (py & 7) * 4 + (px & 7) / 2;
                 if (bits & (0x80 >> x)) atlas[at] |= px & 1 ? 0x0F : 0xF0;
             }
         }
     DCFlushRange(atlas, sizeof atlas);
     GX_InvalidateTexAll();
-    GX_InitTexObj(&tex, atlas, 128, 256, GX_TF_I4, GX_CLAMP, GX_CLAMP, GX_FALSE);
+    GX_InitTexObj(&tex, atlas, 256, 512, GX_TF_I4, GX_CLAMP, GX_CLAMP, GX_FALSE);
     GX_InitTexObjLOD(&tex, GX_NEAR, GX_NEAR, 0, 0, 0, GX_FALSE, GX_FALSE, GX_ANISO_1);
     GX_LoadTexObj(&tex, GX_TEXMAP0);
 }
@@ -120,13 +123,53 @@ static void quad(float x, float y, float w, float h, float s, float t, float sw,
 }
 
 void rect(float x, float y, float w, float h, u32 color) {
-    quad(x, y, w, h, 4 / 128.0f, 8 / 256.0f, 0, 0, color);
+    quad(x, y, w, h, 4 / 256.0f, 8 / 512.0f, 0, 0, color);
+}
+
+/* reads one utf-8 letter and moves on to the next */
+static u32 next_letter(const char **s) {
+    const u8 *p = (const u8 *)*s;
+    int more = p[0] >= 0xF0 ? 3 : p[0] >= 0xE0 ? 2 : p[0] >= 0xC0 ? 1 : 0;
+    u32 c = more ? p[0] & (0x3F >> more) : p[0] < 0x80 ? p[0] : '?';
+    for (p++; more && (*p & 0xC0) == 0x80; more--) c = c << 6 | (*p++ & 0x3F);
+    *s = (const char *)p;
+    return more ? '?' : c;
+}
+
+/* where a letter is in the font, -1 = takes no space */
+static int find_letter(u32 c) {
+    if (c < 0x80) return c;
+    if ((c >= 0x300 && c < 0x370) || (c >= 0x200B && c < 0x2010) || (c >= 0x202A && c < 0x202F) ||
+        (c >= 0x2060 && c < 0x2070) || (c >= 0xFE00 && c < 0xFE10) || c == 0xFEFF) return -1;
+    if (c > 0xFF00 && c < 0xFF5F) return c - 0xFEE0;                    /* wide ascii */
+    if (c >= 0x1D7CE && c < 0x1D800) return '0' + (c - 0x1D7CE) % 10;   /* fancy math letters */
+    if (c >= 0x1D400 && c < 0x1D6A4) { c = (c - 0x1D400) % 52; return c < 26 ? 'A' + c : 'a' + c - 26; }
+    int lo = 0, hi = sizeof letters / sizeof letters[0] - 1;
+    while (lo <= hi) {
+        int mid = (lo + hi) / 2;
+        if (letters[mid].letter == c) return letters[mid].cell;
+        if (letters[mid].letter < c) lo = mid + 1;
+        else hi = mid - 1;
+    }
+    return '?';
+}
+
+int fits(const char *s, int max) {
+    const char *p = s, *end = s;
+    while (*p) {
+        if (find_letter(next_letter(&p)) >= 0 && max-- <= 0) break;
+        end = p;
+    }
+    return end - s;
 }
 
 void text(float x, float y, u32 color, const char *s, int max) {
-    for (; *s && max-- > 0; s++, x += 8) {
-        u8 c = *s;
-        if (c != ' ') quad(x, y, 8, 16, c % 16 / 16.0f, c / 16 / 16.0f, 1 / 16.0f, 1 / 16.0f, color);
+    while (*s && max > 0) {
+        int c = find_letter(next_letter(&s));
+        if (c < 0) continue;
+        if (c != ' ') quad(x, y, 8, 16, c % 32 / 32.0f, c / 32 / 32.0f, 1 / 32.0f, 1 / 32.0f, color);
+        x += 8;
+        max--;
     }
 }
 

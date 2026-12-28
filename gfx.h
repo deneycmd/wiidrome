@@ -18,6 +18,8 @@ void gfx_show(void);    /* show it, waits for the tv so this is what gives us 60
 void rect(float x, float y, float w, float h, u32 color);
 void text(float x, float y, u32 color, const char *s, int max);
 
+int fits(const char *s, int max);   /* how many bytes of s are max letters */
+
 void line(int row, u32 color, const char *s);   /* one row of the box */
 void picked(int row, const char *s);            /* same but highlighted */
 void rule(int row);
