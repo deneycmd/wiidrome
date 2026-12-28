@@ -7,8 +7,9 @@ LIBPATHS = -L$(LIBOGC_LIB) -L$(PORTLIBS_PATH)/ppc/lib
 LIBS = -lmad -lfat -lwiiuse -lbte -logc -lm
 
 all: boot.dol
-OBJS = main.o audio.o gfx.o login.o net.o player.o
+OBJS = main.o audio.o font.o gfx.o login.o net.o player.o
 boot.elf: $(OBJS)
+font.o: unifont.bin
 -include $(OBJS:.o=.d)
 clean:
 	rm -f *.o *.d boot.elf boot.dol

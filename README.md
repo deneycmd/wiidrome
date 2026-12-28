@@ -42,3 +42,5 @@ Whilst we aren't against the use of AI, we expect contributions to be properly u
 
 ### license:
 This project is licensed under the AGPL-3.0 license.
+
+The extra letters come from the Linux console fonts (kbd, GPL-2.0-or-later) and [GNU Unifont](https://unifoundry.com/unifont/) (GPL-2.0-or-later with the font exception, or OFL-1.1).
