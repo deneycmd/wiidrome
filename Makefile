@@ -4,10 +4,10 @@ DEPSDIR := .
 CFLAGS = -O3 -Wall $(MACHDEP) -I$(LIBOGC_INC) -I$(PORTLIBS_PATH)/ppc/include
 LDFLAGS = $(MACHDEP)
 LIBPATHS = -L$(LIBOGC_LIB) -L$(PORTLIBS_PATH)/ppc/lib
-LIBS = -lmad -lasnd -lfat -lwiiuse -lbte -logc -lm
+LIBS = -lmad -lfat -lwiiuse -lbte -logc -lm
 
 all: boot.dol
-OBJS = main.o gfx.o login.o net.o player.o
+OBJS = main.o audio.o gfx.o login.o net.o player.o
 boot.elf: $(OBJS)
 -include $(OBJS:.o=.d)
 clean:

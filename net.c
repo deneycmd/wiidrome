@@ -24,6 +24,11 @@ static ListResult lres;
 static StreamResult sres;
 static int lready, lbusy, sready;
 
+/* plays wait here until the server has them, so bad wi-fi doesn't lose any */
+#define PLAYS 32
+static struct { Account a; char id[64]; int final, tries; } plays[PLAYS];
+static int nplays;
+
 static u32 ip_cache;
 static char ip_host[128];
 
@@ -113,7 +118,7 @@ static const char *find(const char *p, const char *end, const char *s) {
     return NULL;
 }
 
-/* Read an XML attribute; the font is ASCII only */
+/* Read an XML attribute, stays utf-8 */
 static void attr(const char *tag, const char *end, const char *key, char *out, int max) {
     static const char *ent[] = {"&amp;", "&lt;", "&gt;", "&quot;", "&apos;", "&#34;", "&#39;"};
     static const char rep[] = "&<>\"'\"'";
@@ -128,12 +133,9 @@ static void attr(const char *tag, const char *end, const char *key, char *out, i
         for (j = 0; c == '&' && j < 7; j++)
             if (!strncmp(p, ent[j], strlen(ent[j]))) break;
         if (c == '&' && j < 7) { out[i++] = rep[j]; p += strlen(ent[j]); continue; }
-        p++;
-        if (c >= 0x80) {
-            while ((*p & 0xC0) == 0x80) p++;
-            c = '?';
-        }
-        out[i++] = c;
+        int n = c >= 0xF0 ? 4 : c >= 0xE0 ? 3 : c >= 0xC0 ? 2 : 1;
+        if (i + n >= max || p + n > end) break;     /* never cut a letter in half */
+        while (n--) out[i++] = *p++;
     }
     out[i] = 0;
 }
@@ -216,6 +218,26 @@ static void do_stream(const Account *a, const char *id, int offset, StreamResult
     r->sock = sk;
 }
 
+/* called with the lock held, 1 = sent one, 0 = nothing to do or no luck */
+static int send_play(void) {
+    if (!nplays) return 0;
+    char path[1000], err[96], id[64], *x = NULL;
+    Account a = plays[0].a;
+    int final = plays[0].final;
+    strcpy(id, plays[0].id);
+    LWP_MutexUnlock(lock);
+    make_path(path, sizeof path, &a, "scrobble", id, final ? "&submission=true" : "&submission=false");
+    if (go_online()) x = download(&a, path, err, sizeof err);
+    free(x);
+    LWP_MutexLock(lock);
+    /* "now playing" is old news after a failure, real plays get more tries */
+    if (x || !final || ++plays[0].tries >= 10) {
+        nplays--;
+        memmove(plays, plays + 1, nplays * sizeof plays[0]);
+    }
+    return x != NULL;
+}
+
 static void *worker(void *arg) {
     static ListResult l;
     static StreamResult s;
@@ -245,7 +267,7 @@ static void *worker(void *arg) {
             LWP_MutexLock(lock);
             if (seq == lreq.seq) { lres = l; lready = 1; lbusy = 0; }
             else free(l.items);
-        }
+        } else if (send_play() && nplays) LWP_SemPost(wake);
         LWP_MutexUnlock(lock);
     }
     return NULL;
@@ -257,6 +279,19 @@ void net_begin(void) {
     LWP_SemInit(&wake, 0, 1000);
     /* below the main thread (64) so a big list never makes the screen stutter */
     LWP_CreateThread(&t, worker, NULL, NULL, 32768, 50);
+}
+
+void net_scrobble(const char *id, int final) {
+    LWP_MutexLock(lock);
+    if (nplays < PLAYS) {
+        plays[nplays].a = acct;
+        plays[nplays].final = final;
+        plays[nplays].tries = 0;
+        snprintf(plays[nplays].id, sizeof plays[0].id, "%s", id);
+        nplays++;
+    }
+    LWP_MutexUnlock(lock);
+    LWP_SemPost(wake);
 }
 
 void net_account(const Account *a) {

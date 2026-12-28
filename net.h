@@ -1,7 +1,7 @@
 #ifndef NET_H
 #define NET_H
 
-typedef struct { char id[64], name[64]; int dur; } Item;
+typedef struct { char id[64], name[128]; int dur; } Item;
 typedef struct { char host[128]; int port; char user[64], token[33], salt[17]; } Account;
 
 /* everything here runs on a background thread, the main loop only asks
@@ -20,6 +20,9 @@ int net_list_done(ListResult *r);     /* 1 = r is filled in, caller owns r->item
 void net_stream(const char *id, int offset);
 void net_stream_cancel(void);
 int net_stream_done(StreamResult *r); /* 1 = r is filled in, caller owns r->sock */
+
+/* final 0 = "now playing", 1 = count it as a play */
+void net_scrobble(const char *id, int final);
 
 /* reads until something arrives; 0 = end, negative = error, timeout or *quit set */
 int net_read_wait(int sock, void *buf, int size, int timeout_ms, volatile int *quit);

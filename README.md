@@ -8,6 +8,7 @@ A (not so) feature-rich Navidrome client targeting the Nintendo Wii, written in 
 ### features:
 - log in right in the app, it remembers you (only a login token is saved, not your password; http servers only for now)
 - mp3 playback (uses server-side transcoding if the server doesn't provide mp3 directly)
+- scrobbling (now playing, and a play after half the song or 4 minutes)
 - library browsing (currently only artists with more to come)
 - simple text-based UI for now
 - functional player with a small visualizer that follows the music, shuffle/repeat, volume and more

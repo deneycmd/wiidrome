@@ -1,8 +1,8 @@
 #ifndef PLAYER_H
 #define PLAYER_H
+#include "audio.h"
 #include "net.h"
 
-#define BARS 32
 enum { STOPPED, LOADING, PLAYING, PAUSED };
 
 extern Item *queue, now;

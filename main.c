@@ -85,7 +85,7 @@ static void draw_player(void) {
     static const char *st[] = {"[] STOPPED", ".. LOADING", "|> PLAYING", "|| PAUSED"};
     static float show[BARS];
     float want[BARS];
-    char t[128];
+    char t[256];
     int ms = player_ms(), e = ms / 1000, d = now.dur;
     float fill = d ? ms / 1000.0f / d * 40 : 0;
     if (fill > 40) fill = 40;
@@ -101,7 +101,7 @@ static void draw_player(void) {
     rect(0, ROW_Y(21), 640, 480 - ROW_Y(21), BLACK);
 
     for (int i = 0; i < ROWS; i++) line(5 + i, WHITE, "");
-    snprintf(t, sizeof t, "        ( %c )   %.48s", state == PLAYING ? "|/-\\"[ms / 150 & 3] : 'o', qlen ? now.name : "Silence. Deafening.");
+    snprintf(t, sizeof t, "        ( %c )   %s", state == PLAYING ? "|/-\\"[ms / 150 & 3] : 'o', qlen ? now.name : "Silence. Deafening.");
     line(7, WHITE, t);
     snprintf(t, sizeof t, "  %2d:%02d [%40s] %2d:%02d", e / 60, e % 60, "", d / 60, d % 60);
     line(9, WHITE, t);
@@ -118,10 +118,10 @@ static void draw_player(void) {
 
 static void draw_list(void) {
     int n = count[level], at = sel[level], top = at - at % ROWS;
-    char t[80];
+    char t[160];
     for (int i = 0; i < ROWS; i++) {
         if (top + i >= n) { line(5 + i, WHITE, ""); continue; }
-        snprintf(t, sizeof t, "%s %.62s", top + i == at ? ">>" : "  ", lists[level][top + i].name);
+        snprintf(t, sizeof t, "%s %s", top + i == at ? ">>" : "  ", lists[level][top + i].name);
         if (top + i == at) picked(5 + i, t);
         else line(5 + i, WHITE, t);
     }
@@ -130,7 +130,8 @@ static void draw_list(void) {
 static void draw(void) {
     static const char *title[] = {"ARTISTS", "ALBUMS", "SONGS"};
     static const char *st[] = {"[] STOPPED", ".. LOADING", "|> PLAYING", "|| PAUSED"};
-    char t[128];
+    char t[256];
+    const char *song = qlen ? now.name : "-";
     if (screen == PLAYER) draw_player();
     else draw_list();
     rule(2);
@@ -138,7 +139,7 @@ static void draw(void) {
     line(3, YELLOW, t);
     rule(4);
     rule(21);
-    snprintf(t, sizeof t, "%s %.40s   vol %d%%", st[state], qlen ? now.name : "-", volume * 100 / 255);
+    snprintf(t, sizeof t, "%s %.*s   vol %d%%", st[state], fits(song, 40), song, volume * 100 / 255);
     line(22, GREEN, t);
     line(23, WHITE, screen == PLAYER ? "A pause   < > prev/next   up/down seek 15s   1 shuffle   2 repeat"
                     : level ? "A open/play   B back   < > page   1 pause   2 player"
@@ -225,5 +226,6 @@ int main(void) {
         gfx_show();
     }
     player_stop();
+    audio_end();
     return 0;
 }
