@@ -6,10 +6,11 @@
 A (not so) feature-rich Navidrome client targeting the Nintendo Wii, written in C and tested on both Dolphin Emulator and actual Wii hardware via the Homebrew Channel (HBC).
 
 ### features:
+- log in right in the app, it remembers you (only a login token is saved, not your password; http servers only for now)
 - mp3 playback (uses server-side transcoding if the server doesn't provide mp3 directly)
 - library browsing (currently only artists with more to come)
 - simple text-based UI for now
-- functional player with a small wave visualizer, shuffle/repeat, volume and more
+- functional player with a small visualizer that follows the music, shuffle/repeat, volume and more
 ### screenshots:
 
 <table>
