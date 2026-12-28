@@ -9,7 +9,11 @@ A (not so) feature-rich Navidrome client targeting the Nintendo Wii, written in 
 - log in right in the app, it remembers you (only a login token is saved, not your password; http servers only for now)
 - mp3 playback (uses server-side transcoding if the server doesn't provide mp3 directly)
 - scrobbling (now playing, and a play after half the song or 4 minutes)
-- library browsing (currently only artists with more to come)
+- home menu with artists, albums, songs, genres, decades, recently added, recently played and most played
+- search, favourites and playlists (hold A on anything for more options)
+- queue you can edit
+- album covers
+- lyrics that follow the song, from your server or [lrc.red](https://lrc.red) if it has none (sends the song and artist name there)
 - simple text-based UI for now
 - functional player with a small visualizer that follows the music, shuffle/repeat, volume and more
 ### screenshots:
