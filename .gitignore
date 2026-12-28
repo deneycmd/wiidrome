@@ -1,0 +1,4 @@
+*.o
+*.d
+boot.elf
+boot.dol

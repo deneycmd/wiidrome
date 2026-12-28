@@ -6,10 +6,15 @@
 A (not so) feature-rich Navidrome client targeting the Nintendo Wii, written in C and tested on both Dolphin Emulator and actual Wii hardware via the Homebrew Channel (HBC).
 
 ### features:
+- login in the app, it remembers you (saves a token, not your password, http only for now)
 - mp3 playback (uses server-side transcoding if the server doesn't provide mp3 directly)
-- library browsing (currently only artists with more to come)
+- home menu with artists, albums, songs, genres, decades, recently added and more
+- search, favourites, playlists and a queue (hold A on anything for more options)
+- album covers
+- synced lyrics from your server, or [lrc.red](https://lrc.red) if it has none
+- scrobbling
 - simple text-based UI for now
-- functional player with a small wave visualizer, shuffle/repeat, volume and more
+- 60fps player with a small visualizer, shuffle/repeat, volume and more
 ### screenshots:
 
 <table>
@@ -40,3 +45,5 @@ Whilst we aren't against the use of AI, we expect contributions to be properly u
 
 ### license:
 This project is licensed under the AGPL-3.0 license.
+
+Extra letters are from the Linux console fonts (kbd, GPL-2.0-or-later) and [GNU Unifont](https://unifoundry.com/unifont/) (GPL-2.0-or-later with the font exception, or OFL-1.1).
