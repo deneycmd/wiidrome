@@ -6,26 +6,17 @@
 #include <string.h>
 #include <sys/stat.h>
 #include "gfx.h"
+#include "keyboard.h"
 #include "login.h"
 #include "md5.h"
 
-#define COLS 12
-#define KW 40                   /* one key is 5 letters wide and 2 rows high */
-#define KH 32
-#define KX COL_X(8)
-#define KY ROW_Y(11)
 #define FIELD_ROW(i) (6 + (i))
 
-static const char *keys[2][4] = {
-    {"1234567890-=", "qwertyuiop[]", "asdfghjkl;'\\", "zxcvbnm,./`:"},
-    {"!@#$%^&*()_+", "QWERTYUIOP{}", "ASDFGHJKL:\"|", "ZXCVBNM<>?~/"}};
 static const char *drives[] = {"sd:", "usb:"};
 
 static char field[3][120];
 static const int limit[3] = {119, 63, 63};
-static int fld, row, col, shift, peek;
-static float px = -1, py;       /* where the pointer is, -1 = not seen yet */
-static int pointing;
+static int fld, peek;
 static char err[80];
 static Account old;             /* lets you leave the password empty if it's still valid */
 
@@ -95,10 +86,8 @@ void login_open(const Account *a) {
     if (a->host[0]) snprintf(field[0], sizeof field[0], "%.100s:%d", a->host, a->port);
     strcpy(field[1], a->user);
     fld = a->host[0] ? 2 : 0;
-    row = a->host[0] ? 4 : 1;
-    col = a->host[0] ? COLS - 1 : 0;
-    shift = peek = 0;
-    px = -1;
+    kb_reset(a->host[0]);
+    peek = 0;
     err[0] = 0;
 }
 
@@ -130,66 +119,22 @@ static int submit(Account *out) {
     return 1;
 }
 
-static void type(char c) {
-    int n = strlen(field[fld]);
-    if (n < limit[fld]) { field[fld][n] = c; field[fld][n + 1] = 0; peek = 60; }
-}
-
-static void erase(void) {
-    int n = strlen(field[fld]);
-    if (n) field[fld][n - 1] = 0;
-    peek = 0;
-}
-
 int login_input(u32 down, u32 nav, ir_t *ir, Account *out) {
-    int on_field = -1;
-    pointing = ir && ir->valid;
-    if (pointing) {
-        float x = ir->x, y = ir->y;
-        int moved = px >= 0 && fabsf(x - px) + fabsf(y - py) > 2;
-        px = x;
-        py = y;
-        for (int i = 0; i < 3; i++)
-            if (x > COL_X(3) && x < COL_X(73) && y > ROW_Y(FIELD_ROW(i)) && y < ROW_Y(FIELD_ROW(i) + 1)) on_field = i;
-        /* the pointer only takes over when it moves, so the d-pad still works */
-        if (moved && x >= KX && x < KX + COLS * KW && y >= KY && y < KY + 5 * KH) {
-            col = (x - KX) / KW;
-            row = (y - KY) / KH;
-        }
-    }
-    if (nav & WPAD_BUTTON_UP) row = (row + 4) % 5;
-    if (nav & WPAD_BUTTON_DOWN) row = (row + 1) % 5;
-    int step = row == 4 ? 3 : 1;
-    if (row == 4) col = col / 3 * 3;
-    if (nav & WPAD_BUTTON_LEFT) col = (col + COLS - step) % COLS;
-    if (nav & WPAD_BUTTON_RIGHT) col = (col + step) % COLS;
-
-    if (nav & WPAD_BUTTON_B) erase();
-    if (down & WPAD_BUTTON_1) shift ^= 1;
     if (down & WPAD_BUTTON_PLUS) { fld = (fld + 1) % 3; peek = 0; }
     if (down & WPAD_BUTTON_MINUS) { fld = (fld + 2) % 3; peek = 0; }
-    if (!(down & WPAD_BUTTON_A)) return 0;
-    if (on_field >= 0) { fld = on_field; peek = 0; return 0; }
-    if (row < 4) { type(keys[shift][row][col]); return 0; }
-    if (col < 3) shift ^= 1;
-    else if (col < 6) type(' ');
-    else if (col < 9) erase();
-    else if (fld < 2) { fld++; peek = 0; }
-    else return submit(out);
+    int did = kb_input(down, nav, ir, field[fld], limit[fld]), at = kb_row() - FIELD_ROW(0);
+    if (did == KB_TYPED) peek = 60;
+    else if (did == KB_ERASED) peek = 0;
+    else if (did == KB_CLICK && at >= 0 && at < 3) { fld = at; peek = 0; }
+    else if (did == KB_DONE && fld < 2) { fld++; peek = 0; }
+    else if (did == KB_DONE) return submit(out);
     return 0;
-}
-
-static void key(int r, int c, int wide, const char *s) {
-    float x = KX + c * KW, y = KY + r * KH;
-    int on = r == row && (r < 4 ? c == col : c == col / 3 * 3);
-    if (on) rect(x, y, wide * KW, 16, YELLOW);
-    text(x + (wide * KW - strlen(s) * 8) / 2, y, on ? BLACK : WHITE, s, 14);
 }
 
 void login_draw(const char *msg, int busy, int can_go_back) {
     static const char *label[] = {"Server", "Username", "Password"};
     static int tick;
-    char t[128], k[2] = "";
+    char t[128];
     tick++;
     rule(2);
     line(3, YELLOW, "~*~  W I I D R O M E  ~*~     LOG IN");
@@ -209,12 +154,7 @@ void login_draw(const char *msg, int busy, int can_go_back) {
         else line(FIELD_ROW(i), WHITE, t);
     }
     if (peek) peek--;
-    for (int r = 0; r < 4; r++)
-        for (int c = 0; c < COLS; c++) { k[0] = keys[shift][r][c]; key(r, c, 1, k); }
-    key(4, 0, 3, shift ? "[SHIFT]" : "SHIFT");
-    key(4, 3, 3, "SPACE");
-    key(4, 6, 3, "DELETE");
-    key(4, 9, 3, fld < 2 ? "NEXT" : "CONNECT");
+    kb_draw(fld < 2 ? "NEXT" : "CONNECT");
     rule(21);
     line(22, GREEN, busy ? "Knocking on the door...   B cancel" :
          fld == 2 && old.token[0] ? "Leave the password empty to keep the saved one" : "Server looks like 192.168.1.10:4533");
@@ -222,5 +162,4 @@ void login_draw(const char *msg, int busy, int can_go_back) {
     line(24, WHITE, can_go_back ? "2 back to the library   HOME quit" : "HOME quit");
     line(25, RED, busy ? "" : err[0] ? err : msg);
     rule(26);
-    if (pointing) text(px - 4, py - 8, YELLOW, "+", 1);
 }

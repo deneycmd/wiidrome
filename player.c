@@ -9,7 +9,9 @@
 Item *queue, now;
 int qlen, qpos, state, shuffle, repeat, volume = 200;
 char status[96];
+int status_good;
 
+static int next_up;                         /* songs right after this one that go first, even on shuffle */
 static int last, base, sock = -1, retried;  /* base = where in the song (ms) the stream starts */
 static int heard, heard_at, told, counted;  /* for scrobbling, heard = ms really listened to */
 static StreamResult in;                     /* headers plus the first bit of the song */
@@ -69,6 +71,7 @@ static void skip(int automatic) {
     if (!qlen) return;
     int i = qpos + 1;
     if (automatic && repeat == 2) i = qpos;
+    else if (next_up > 0) next_up--;
     else if (shuffle && qlen > 1) i = (qpos + 1 + rand() % (qlen - 1)) % qlen;
     else if (i >= qlen && repeat) i = 0;
     last = qpos;
@@ -101,6 +104,7 @@ void player_update(void) {
             state = STOPPED;
             base = 0;
             snprintf(status, sizeof status, "%s", in.err);
+            status_good = 0;
             return;
         }
         sock = in.sock;
@@ -115,19 +119,57 @@ void player_update(void) {
         int ms = player_ms();
         if (!now.dur || ms >= (now.dur - 10) * 1000) skip(1);
         else if (!retried) { retried = 1; start(qpos, ms); }    /* wi-fi hiccup, pick it up again */
-        else { player_stop(); strcpy(status, "Stream fell off a cliff. Wheee!"); }
+        else { player_stop(); strcpy(status, "Stream fell off a cliff. Wheee!"); status_good = 0; }
     }
 }
 
 void player_queue(const Item *items, int n, int at) {
     Item *q = malloc(n * sizeof(Item));
-    if (!q) { strcpy(status, "Out of memory. Too much music!"); return; }
+    if (!q) { strcpy(status, "Out of memory. Too much music!"); status_good = 0; return; }
     memcpy(q, items, n * sizeof(Item));
     free(queue);
     queue = q;
     qlen = n;
     last = at;
+    next_up = 0;
     play(at);
+}
+
+void player_add(const Item *items, int n, int next) {
+    if (!n) return;
+    Item *q = realloc(queue, (qlen + n) * sizeof(Item));
+    if (!q) { strcpy(status, "Out of memory. Too much music!"); status_good = 0; return; }
+    int at = next && qlen ? qpos + 1 : qlen, first = !qlen;
+    queue = q;
+    memmove(q + at + n, q + at, (qlen - at) * sizeof(Item));
+    memcpy(q + at, items, n * sizeof(Item));
+    qlen += n;
+    if (last >= at && !first) last += n;
+    if (next && !first) next_up += n;
+    if (first) play(0);
+}
+
+void player_remove(int i) {
+    if (i < 0 || i >= qlen) return;
+    qlen--;
+    memmove(queue + i, queue + i + 1, (qlen - i) * sizeof(Item));
+    if (last > i) last--;
+    if (last >= qlen) last = qlen ? qlen - 1 : 0;
+    if (i > qpos && i <= qpos + next_up) next_up--;
+    if (i < qpos) qpos--;
+    else if (i == qpos) {
+        int was = state;
+        if (qpos >= qlen) { player_stop(); qpos = 0; if (qlen) now = queue[0]; }
+        else if (was == STOPPED) now = queue[qpos];
+        else play(qpos);
+    }
+}
+
+void player_jump(int i) {
+    if (i < 0 || i >= qlen) return;
+    last = qpos;
+    next_up = 0;
+    play(i);
 }
 
 void player_toggle(void) {

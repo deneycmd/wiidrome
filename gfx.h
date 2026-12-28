@@ -20,6 +20,8 @@ void text(float x, float y, u32 color, const char *s, int max);
 
 int fits(const char *s, int max);   /* how many bytes of s are max letters */
 
+void picture(float x, float y, float size, const void *pixels, int fresh);  /* a cover, fresh = pixels are new */
+
 void line(int row, u32 color, const char *s);   /* one row of the box */
 void picked(int row, const char *s);            /* same but highlighted */
 void rule(int row);

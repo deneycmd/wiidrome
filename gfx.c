@@ -2,6 +2,7 @@
 #include <malloc.h>
 #include <stdlib.h>
 #include <string.h>
+#include "cover.h"
 #include "gfx.h"
 #include "letters.h"
 
@@ -156,6 +157,20 @@ static void quad(float x, float y, float w, float h, float s, float t, float sw,
 void rect(float x, float y, float w, float h, u32 color) {
     use_tex(0);
     quad(x, y, w, h, 4 / 512.0f, 8 / 256.0f, 0, 0, color);
+}
+
+void picture(float x, float y, float size, const void *pixels, int fresh) {
+    static GXTexObj t;
+    if (fresh) {
+        GX_InitTexObj(&t, (void *)pixels, COVER, COVER, GX_TF_RGB565, GX_CLAMP, GX_CLAMP, GX_FALSE);
+        GX_InvalidateTexAll();
+    }
+    GX_LoadTexObj(&t, GX_TEXMAP0);
+    loaded = -1;
+    /* here the color comes from the picture instead of from us */
+    GX_SetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_TEXC);
+    quad(x, y, size, size, 0, 0, 1, 1, WHITE);
+    GX_SetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_RASC);
 }
 
 /* reads one utf-8 letter and moves on to the next */
