@@ -7,6 +7,8 @@ LIBPATHS = -L$(LIBOGC_LIB) -L$(PORTLIBS_PATH)/ppc/lib
 LIBS = -lmad -lasnd -lfat -lwiiuse -lbte -logc -lm
 
 all: boot.dol
-boot.elf: main.o
+OBJS = main.o gfx.o login.o net.o player.o
+boot.elf: $(OBJS)
+-include $(OBJS:.o=.d)
 clean:
 	rm -f *.o *.d boot.elf boot.dol
