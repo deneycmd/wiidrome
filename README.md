@@ -12,10 +12,9 @@ A (not so) feature-rich Navidrome client targeting the Nintendo Wii, written in 
 - home menu with artists, albums, songs, genres, decades, recently added and more
 - search, favourites, playlists and a queue (hold A on anything for more options)
 - album covers
-- 7 themes: classic, amber, phosphor, paper, midnight, synthwave and rose pine (home > themes)
 - synced lyrics from your server, or [lrc.red](https://lrc.red) if it has none
 - scrobbling
-- simple text-based UI for now
+- simple text-based UI for now, with color themes (Home > Themes)
 - 60fps player with a small visualizer, shuffle/repeat, volume and more
 ### screenshots:
 
