@@ -1,10 +1,10 @@
 <div align="center">
   <img src="icon.png">
   <h3>wiidrome</h3>
-  <p>Lightweight Navidrome client for the Wii</p>
+  <p>Navidrome client for the Wii.</p>
 </div>
 
-A (not so) feature-rich Navidrome client targeting the Nintendo Wii, written in C and tested on both Dolphin Emulator and actual Wii hardware via the Homebrew Channel (HBC).
+A (not so) feature-rich Navidrome client targeting the Nintendo Wii, written in C and tested on both Dolphin Emulator and actual Wii hardware.
 
 ### features:
 - login in the app, it remembers you (saves a token, not your password, http only for now)
