@@ -7,7 +7,7 @@ LIBPATHS = -L$(LIBOGC_LIB) -L$(PORTLIBS_PATH)/ppc/lib
 LIBS = -ljpeg -lpng -lz -lmad -lfat -lwiiuse -lbte -logc -lm
 
 all: boot.dol
-OBJS = main.o audio.o cover.o font.o gfx.o keyboard.o library.o login.o lyrics.o net.o player.o theme.o
+OBJS = main.o audio.o cover.o font.o gfx.o keyboard.o library.o login.o lyrics.o net.o player.o theme.o saver.o
 boot.elf: $(OBJS)
 font.o: unifont.bin
 -include $(OBJS:.o=.d)

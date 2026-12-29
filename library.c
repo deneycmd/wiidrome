@@ -8,6 +8,7 @@
 #include "net.h"
 #include "player.h"
 #include "theme.h"
+#include "saver.h"
 
 #define ROWS 16
 #define STEP 500                /* albums and songs come in parts of this many */
@@ -89,7 +90,7 @@ void lib_reset(void) {
     add_row(p, "genres", "Genres");
     add_row(p, "decades", "Decades");
     add_row(p, "queue", "Queue");
-    add_row(p, "themes", "Themes");
+    add_row(p, "settings", "Settings");
 }
 
 /* ---- asking the server ---- */
@@ -360,6 +361,40 @@ static void do_menu(const char *what) {
 
 /* ---- buttons ---- */
 
+/* a list of choices, the one in use gets the star */
+static void choices(const char *title, const char *prefix, const char *const *names, int n, int current) {
+    Page p = new_page(title, "", 0);
+    for (int i = 0; i < n; i++) {
+        char a[16];
+        snprintf(a, sizeof a, "%s:%d", prefix, i);
+        add_row(&p, a, names[i]);
+    }
+    p.sel = current;
+    if (p.items) p.items[current].starred = 1;
+    push(&p);
+}
+
+static void open_settings(const char *id) {
+    if (!strcmp(id, "settings")) {
+        Page p = new_page("SETTINGS", "", 0);
+        add_row(&p, "set:themes", "Themes");
+        add_row(&p, "set:saver", "Screensaver");
+        push(&p);
+    } else if (!strcmp(id, "set:saver")) {
+        Page p = new_page("SCREENSAVER", "", 0);
+        add_row(&p, "set:which", "Which screensaver");
+        add_row(&p, "set:wait", "Start after inactivity");
+        add_row(&p, "set:preview", "Preview it now");
+        push(&p);
+    } else if (!strcmp(id, "set:themes")) {
+        const char *names[32];
+        for (int i = 0; i < theme_count; i++) names[i] = themes[i].name;
+        choices("THEMES", "theme", names, theme_count, theme - themes);
+    } else if (!strcmp(id, "set:which")) choices("WHICH SCREENSAVER", "sv", saver_names, saver_count, saver_which);
+    else if (!strcmp(id, "set:wait")) choices("START AFTER", "min", wait_names, wait_count, saver_wait);
+    else if (!strcmp(id, "set:preview")) saver_preview = 1;
+}
+
 static void open_home(const char *id) {
     Page p;
     if (!strcmp(id, "random")) ask_random(SHOW_PLAY, "RANDOM MIX", NULL);
@@ -387,17 +422,7 @@ static void open_home(const char *id) {
         }
         push(&p);
     } else if (!strcmp(id, "queue")) show_queue(0);
-    else if (!strcmp(id, "themes")) {
-        p = new_page("THEMES", "", 0);
-        for (int i = 0; i < theme_count; i++) {
-            char a[16];
-            sprintf(a, "theme:%d", i);
-            add_row(&p, a, themes[i].name);
-        }
-        p.sel = theme - themes;
-        if (p.items) p.items[p.sel].starred = 1;   /* marks the one in use */
-        push(&p);
-    }
+    else if (!strcmp(id, "settings")) open_settings("settings");
 }
 
 static void play_from(Page *p) {
@@ -445,6 +470,13 @@ void lib_open(void) {
             for (int i = 0; i < p->count; i++) p->items[i].starred = i == p->sel;
             status_good = theme_set(atoi(it.id + 6));
             strcpy(status, status_good ? "" : "Couldn't save the theme, is the SD card locked?");
+        } else if (!strncmp(it.id, "set:", 4)) open_settings(it.id);
+        else if (!strncmp(it.id, "sv:", 3) || !strncmp(it.id, "min:", 4)) {
+            for (int i = 0; i < p->count; i++) p->items[i].starred = i == p->sel;
+            if (it.id[0] == 's') saver_which = p->sel;
+            else saver_wait = p->sel;
+            status_good = saver_save();
+            strcpy(status, status_good ? "" : "Couldn't save the setting, is the SD card locked?");
         } else if (top) do_menu(it.id);
         else open_home(it.id);
         break;

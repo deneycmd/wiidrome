@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 #include "cover.h"
 #include "gfx.h"
 #include "library.h"
@@ -12,6 +13,7 @@
 #include "net.h"
 #include "player.h"
 #include "theme.h"
+#include "saver.h"
 
 int screen;
 static Account acct, trying;
@@ -51,6 +53,50 @@ static void go_back(void) {
     else if (!lib_back()) { status[0] = 0; login_open(&acct); screen = LOGIN; }
 }
 
+/* the art of the current song, NULL until it has arrived */
+static int cover_new;       /* nobody has drawn these pixels yet */
+static const void *get_cover(void) {
+    static char cover_of[64];
+    static const void *cover;
+    const char *id = !qlen ? "" : now.album_id[0] ? now.album_id : now.id;
+    if (strcmp(id, cover_of)) {
+        strcpy(cover_of, id);
+        cover = NULL;
+        if (id[0]) net_cover(id);
+    }
+    const void *c2 = net_cover_done();
+    if (c2) { cover = c2; cover_new = 1; }
+    return cover;
+}
+
+static void draw_saver(void) {
+    float bars[BARS];
+    const void *cover = get_cover();
+    player_bars(bars);
+    saver_draw(cover, cover_new, bars, qlen ? now.name : "Silence. Deafening.", qlen ? now.by : "");
+    if (cover && (saver_which == 0 || saver_which == saver_count - 1)) cover_new = 0;
+}
+
+/* 1 while the screensaver is up, and eats the buttons that woke it */
+static int screensaver(u32 *k, u32 *held) {
+    static int idle, asleep, swallow;
+    static float px, py;
+    WPADData *d = WPAD_Data(0);
+    int stirred = *k || *held;
+    if (d && d->ir.valid && (fabsf(d->ir.x - px) > 30 || fabsf(d->ir.y - py) > 30)) px = d->ir.x, py = d->ir.y, stirred = 1;
+    if (saver_preview) { saver_preview = 0; asleep = swallow = 1; idle = 0; }
+    if (swallow) {          /* wait for the button that did it to be let go */
+        if (!*held) swallow = 0;
+        *k = *held = 0;
+        return asleep;
+    }
+    if (stirred || connecting) {
+        idle = 0;
+        if (asleep) { asleep = 0; swallow = *held != 0; *k = *held = 0; }
+    } else if (saver_frames() && ++idle >= saver_frames()) asleep = 1;
+    return asleep;
+}
+
 /* spinning record, gliding progress bar and an equalizer that follows the real sound */
 static void draw_player(void) {
     static const char *rep[] = {"off", "all", "one"};
@@ -63,17 +109,8 @@ static void draw_player(void) {
     if (fill > 40) fill = 40;
 
     /* the cover sits top right, everything next to it gets a bit narrower */
-    static char cover_of[64];
-    static const void *cover;
-    const char *id = !qlen ? "" : now.album_id[0] ? now.album_id : now.id;
-    int fresh = 0, wide = 40, name_max = 51;
-    if (strcmp(id, cover_of)) {
-        strcpy(cover_of, id);
-        cover = NULL;
-        if (id[0]) net_cover(id);
-    }
-    const void *c2 = net_cover_done();
-    if (c2) { cover = c2; fresh = 1; }
+    int wide = 40, name_max = 51;
+    const void *cover = get_cover();
     if (cover) { wide = 32; name_max = 31; fill *= 0.8f; }
 
     /* the # columns slide up from behind the rule, so draw them first */
@@ -105,7 +142,7 @@ static void draw_player(void) {
     line(11, theme->text, t);
     snprintf(t, sizeof t, "  Shuffle: %-3s   Repeat: %-3s", shuffle ? "on" : "off", rep[repeat]);
     line(12, theme->text, t);
-    if (cover) picture(COL_X(54), ROW_Y(5) + 4, COVER, cover, fresh);
+    if (cover) { picture(COL_X(54), ROW_Y(5) + 4, COVER, cover, cover_new); cover_new = 0; }
 }
 
 static void draw(void) {
@@ -175,6 +212,7 @@ int main(void) {
     net_begin();
     fatInitDefault();
     theme_load();
+    saver_load();
 
     screen = LIBRARY;
     lib_reset();
@@ -185,13 +223,17 @@ int main(void) {
     while (1) {
         WPAD_ScanPads();
         u32 k = WPAD_ButtonsDown(0), held = WPAD_ButtonsHeld(0), nav = k;
+        int asleep = screensaver(&k, &held);
+        if (asleep) nav = 0;
+        else nav = k;
         if (k & WPAD_BUTTON_HOME) break;
         /* holding a direction (or B while typing) repeats */
         u32 again = held & (WPAD_BUTTON_UP | WPAD_BUTTON_DOWN | WPAD_BUTTON_LEFT | WPAD_BUTTON_RIGHT | WPAD_BUTTON_B);
         hold = again ? hold + 1 : 0;
         if (hold > 22 && hold % 4 == 0) nav |= again;
 
-        if (screen == LOGIN) {
+        if (asleep) ;
+        else if (screen == LOGIN) {
             WPADData *d = WPAD_Data(0);
             Account a;
             if ((k & WPAD_BUTTON_2) && logged_in) {
@@ -218,7 +260,8 @@ int main(void) {
         player_update();
 
         gfx_frame();
-        if (screen == LOGIN) login_draw(status, connecting, logged_in);
+        if (asleep) draw_saver();
+        else if (screen == LOGIN) login_draw(status, connecting, logged_in);
         else draw();
         gfx_show();
     }

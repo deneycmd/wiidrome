@@ -68,7 +68,7 @@ main.o: main.c C:/devkitPro/libogc/include/gccore.h \
  C:/devkitPro/libogc/include/ogc/lwp_watchdog.h \
  C:/devkitPro/libogc/include/ogcsys.h \
  C:/devkitPro/libogc/include/tuxedo/ppc/clock.h cover.h gfx.h library.h \
- login.h net.h player.h audio.h theme.h
+ login.h net.h player.h audio.h theme.h saver.h
 C:/devkitPro/libogc/include/gccore.h:
 C:/devkitPro/libogc/include/ogc/dsp.h:
 C:/devkitPro/libogc/include/gctypes.h:
@@ -148,3 +148,4 @@ net.h:
 player.h:
 audio.h:
 theme.h:
+saver.h:

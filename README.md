@@ -14,7 +14,7 @@ A (not so) feature-rich Navidrome client targeting the Nintendo Wii, written in 
 - album covers
 - synced lyrics from your server, or [lrc.red](https://lrc.red) if it has none
 - scrobbling
-- simple text-based UI for now, with color themes (Home > Themes)
+- simple text-based UI for now, with color themes (Home > Settings > Themes) and screensavers (Home > Settings > Screensaver)
 - 60fps player with a small visualizer, shuffle/repeat, volume and more
 ### screenshots:
 
