@@ -1,4 +1,5 @@
 <div align="center">
+  <img src="icon.png" width="100%">
   <h3>wiidrome</h3>
   <p>Lightweight Navidrome client for the Wii</p>
 </div>
