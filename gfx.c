@@ -5,6 +5,7 @@
 #include "cover.h"
 #include "gfx.h"
 #include "letters.h"
+#include "theme.h"
 
 #define FIFO (256 * 1024)
 extern u8 console_font_8x16[];      /* the font libogc already ships with */
@@ -131,6 +132,8 @@ void gfx_begin(void) {
 }
 
 void gfx_frame(void) {
+    u32 bg = theme->bg;         /* what the screen gets wiped to after this frame */
+    GX_SetCopyClear((GXColor){bg >> 24, bg >> 16, bg >> 8, 255}, GX_MAX_Z24);
     GX_InvVtxCache();
     frame++;
 }
@@ -169,7 +172,7 @@ void picture(float x, float y, float size, const void *pixels, int fresh) {
     loaded = -1;
     /* here the color comes from the picture instead of from us */
     GX_SetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_TEXC);
-    quad(x, y, size, size, 0, 0, 1, 1, WHITE);
+    quad(x, y, size, size, 0, 0, 1, 1, 0xFFFFFFFF);
     GX_SetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_RASC);
 }
 
@@ -265,14 +268,14 @@ void text(float x, float y, u32 color, const char *s, int max) {
 }
 
 void line(int row, u32 color, const char *s) {
-    text(COL_X(2), ROW_Y(row), CYAN, "|", 1);
+    text(COL_X(2), ROW_Y(row), theme->frame, "|", 1);
     text(COL_X(4), ROW_Y(row), color, s, 68);
-    text(COL_X(73), ROW_Y(row), CYAN, "|", 1);
+    text(COL_X(73), ROW_Y(row), theme->frame, "|", 1);
 }
 
 void picked(int row, const char *s) {
-    rect(COL_X(3), ROW_Y(row), 70 * 8, 16, YELLOW);
-    line(row, BLACK, s);
+    rect(COL_X(3), ROW_Y(row), 70 * 8, 16, theme->select);
+    line(row, theme->on_select, s);
 }
 
 void rule(int row) {
@@ -280,5 +283,5 @@ void rule(int row) {
     memset(r, '-', 72);
     r[0] = r[71] = '+';
     r[72] = 0;
-    text(COL_X(2), ROW_Y(row), CYAN, r, 72);
+    text(COL_X(2), ROW_Y(row), theme->frame, r, 72);
 }

@@ -11,6 +11,7 @@
 #include "login.h"
 #include "net.h"
 #include "player.h"
+#include "theme.h"
 
 int screen;
 static Account acct, trying;
@@ -81,29 +82,29 @@ static void draw_player(void) {
         show[c] += (want[c] - show[c]) * (want[c] > show[c] ? 0.5f : 0.12f);
         float up = show[c] * 6 * 16;
         for (int i = 0; i * 16 < up; i++)
-            text(COL_X(4 + c * 2), ROW_Y(21) - up + i * 16, GREEN, "#", 1);
+            text(COL_X(4 + c * 2), ROW_Y(21) - up + i * 16, theme->playing, "#", 1);
     }
-    rect(0, ROW_Y(21), 640, 480 - ROW_Y(21), BLACK);
+    rect(0, ROW_Y(21), 640, 480 - ROW_Y(21), theme->bg);
 
-    for (int i = 5; i < 21; i++) line(i, WHITE, "");
+    for (int i = 5; i < 21; i++) line(i, theme->text, "");
     const char *name = qlen ? now.name : "Silence. Deafening.";
     snprintf(t, sizeof t, "        ( %c )   %.*s", state == PLAYING ? "|/-\\"[ms / 150 & 3] : 'o', fits(name, name_max), name);
-    line(7, WHITE, t);
+    line(7, theme->text, t);
     if (qlen && now.by[0]) {
         snprintf(t, sizeof t, "                %.*s", fits(now.by, name_max + 1), now.by);
-        line(8, WHITE, t);
+        line(8, theme->text, t);
     }
     snprintf(t, sizeof t, "  %2d:%02d [%*s] %2d:%02d", e / 60, e % 60, wide, "", d / 60, d % 60);
-    line(9, WHITE, t);
+    line(9, theme->text, t);
     float x = COL_X(4) + 9 * 8;
     float o = fill > wide - 1 ? wide - 1 : fill;
-    for (int i = 0; i < wide; i++) text(x + i * 8, ROW_Y(9), WHITE, i < o ? "=" : "-", 1);
-    rect(x + o * 8, ROW_Y(9), 8, 16, BLACK);
-    text(x + o * 8, ROW_Y(9), WHITE, "O", 1);
+    for (int i = 0; i < wide; i++) text(x + i * 8, ROW_Y(9), theme->text, i < o ? "=" : "-", 1);
+    rect(x + o * 8, ROW_Y(9), 8, 16, theme->bg);
+    text(x + o * 8, ROW_Y(9), theme->text, "O", 1);
     snprintf(t, sizeof t, "  %s    Track %d of %d", st[state], qlen ? qpos + 1 : 0, qlen);
-    line(11, WHITE, t);
+    line(11, theme->text, t);
     snprintf(t, sizeof t, "  Shuffle: %-3s   Repeat: %-3s", shuffle ? "on" : "off", rep[repeat]);
-    line(12, WHITE, t);
+    line(12, theme->text, t);
     if (cover) picture(COL_X(54), ROW_Y(5) + 4, COVER, cover, fresh);
 }
 
@@ -115,19 +116,19 @@ static void draw(void) {
     else lib_draw();
     rule(2);
     snprintf(t, sizeof t, "~*~  W I I D R O M E  ~*~     %s", screen == PLAYER ? "NOW PLAYING" : lib_title());
-    line(3, YELLOW, t);
+    line(3, theme->accent, t);
     rule(4);
     rule(21);
     snprintf(t, sizeof t, "%s %.*s   vol %d%%", st[state], fits(song, 40), song, volume * 100 / 255);
-    line(22, GREEN, t);
-    line(23, WHITE, screen == PLAYER ? "A pause   < > prev/next   up/down seek 15s   1 shuffle   2 repeat"
+    line(22, theme->playing, t);
+    line(23, theme->text, screen == PLAYER ? "A pause   < > prev/next   up/down seek 15s   1 shuffle   2 repeat"
                     : lib_typing() ? "A type   B delete   1 shift   2 cancel"
                     : !lib_home() ? "A open/play   B back   < > page   1 pause   2 player   hold A more"
                             : "A open/play   B account   < > page   1 pause   2 player");
-    line(24, WHITE, lib_typing() && screen == LIBRARY ? "HOME quit" : screen == PLAYER ? "+/- volume   both +/- stop   B library   HOME quit   hold A more"
+    line(24, theme->text, lib_typing() && screen == LIBRARY ? "HOME quit" : screen == PLAYER ? "+/- volume   both +/- stop   B library   HOME quit   hold A more"
                                      : "+/- volume   both +/- stop   B leaves player   HOME quit");
-    if (net_list_busy()) line(25, YELLOW, "Rummaging through the crates...");
-    else line(25, status_good ? YELLOW : RED, status);
+    if (net_list_busy()) line(25, theme->accent, "Rummaging through the crates...");
+    else line(25, status_good ? theme->accent : theme->error, status);
     rule(26);
 }
 
@@ -173,6 +174,7 @@ int main(void) {
     player_begin();
     net_begin();
     fatInitDefault();
+    theme_load();
 
     screen = LIBRARY;
     lib_reset();

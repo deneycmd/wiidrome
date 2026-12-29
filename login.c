@@ -9,6 +9,7 @@
 #include "keyboard.h"
 #include "login.h"
 #include "md5.h"
+#include "theme.h"
 
 #define FIELD_ROW(i) (6 + (i))
 
@@ -137,9 +138,9 @@ void login_draw(const char *msg, int busy, int can_go_back) {
     char t[128];
     tick++;
     rule(2);
-    line(3, YELLOW, "~*~  W I I D R O M E  ~*~     LOG IN");
+    line(3, theme->accent, "~*~  W I I D R O M E  ~*~     LOG IN");
     rule(4);
-    for (int r = 5; r < 21; r++) line(r, WHITE, "");
+    for (int r = 5; r < 21; r++) line(r, theme->text, "");
     for (int i = 0; i < 3; i++) {
         char v[120];
         int n = strlen(field[i]);
@@ -151,15 +152,15 @@ void login_draw(const char *msg, int busy, int can_go_back) {
         snprintf(t, sizeof t, "%s %-9s %s%s", i == fld ? ">>" : "  ", label[i], v + (n > 50 ? n - 50 : 0),
                  i == fld && tick / 30 % 2 ? "_" : "");
         if (i == fld) picked(FIELD_ROW(i), t);
-        else line(FIELD_ROW(i), WHITE, t);
+        else line(FIELD_ROW(i), theme->text, t);
     }
     if (peek) peek--;
     kb_draw(fld < 2 ? "NEXT" : "CONNECT");
     rule(21);
-    line(22, GREEN, busy ? "Knocking on the door...   B cancel" :
+    line(22, theme->playing, busy ? "Knocking on the door...   B cancel" :
          fld == 2 && old.token[0] ? "Leave the password empty to keep the saved one" : "Server looks like 192.168.1.10:4533");
-    line(23, WHITE, "A type   B delete   1 shift   +/- next/previous line");
-    line(24, WHITE, can_go_back ? "2 back to the library   HOME quit" : "HOME quit");
-    line(25, RED, busy ? "" : err[0] ? err : msg);
+    line(23, theme->text, "A type   B delete   1 shift   +/- next/previous line");
+    line(24, theme->text, can_go_back ? "2 back to the library   HOME quit" : "HOME quit");
+    line(25, theme->error, busy ? "" : err[0] ? err : msg);
     rule(26);
 }

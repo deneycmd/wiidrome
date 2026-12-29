@@ -3,6 +3,7 @@
 #include <string.h>
 #include "gfx.h"
 #include "keyboard.h"
+#include "theme.h"
 
 #define COLS 12
 #define KW 40                   /* one key is 5 letters wide and 2 rows high */
@@ -70,8 +71,8 @@ int kb_input(u32 down, u32 nav, ir_t *ir, char *s, int max) {
 static void key(int r, int c, int wide, const char *s) {
     float x = KX + c * KW, y = KY + r * KH;
     int on = r == row && (r < 4 ? c == col : c == col / 3 * 3);
-    if (on) rect(x, y, wide * KW, 16, YELLOW);
-    text(x + (wide * KW - strlen(s) * 8) / 2, y, on ? BLACK : WHITE, s, 14);
+    if (on) rect(x, y, wide * KW, 16, theme->select);
+    text(x + (wide * KW - strlen(s) * 8) / 2, y, on ? theme->on_select : theme->text, s, 14);
 }
 
 void kb_draw(const char *done) {
@@ -82,5 +83,5 @@ void kb_draw(const char *done) {
     key(4, 3, 3, "SPACE");
     key(4, 6, 3, "DELETE");
     key(4, 9, 3, done);
-    if (pointing) text(px - 4, py - 8, YELLOW, "+", 1);
+    if (pointing) text(px - 4, py - 8, theme->accent, "+", 1);
 }

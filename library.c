@@ -7,6 +7,7 @@
 #include "library.h"
 #include "net.h"
 #include "player.h"
+#include "theme.h"
 
 #define ROWS 16
 #define STEP 500                /* albums and songs come in parts of this many */
@@ -88,6 +89,7 @@ void lib_reset(void) {
     add_row(p, "genres", "Genres");
     add_row(p, "decades", "Decades");
     add_row(p, "queue", "Queue");
+    add_row(p, "themes", "Themes");
 }
 
 /* ---- asking the server ---- */
@@ -385,6 +387,17 @@ static void open_home(const char *id) {
         }
         push(&p);
     } else if (!strcmp(id, "queue")) show_queue(0);
+    else if (!strcmp(id, "themes")) {
+        p = new_page("THEMES", "", 0);
+        for (int i = 0; i < theme_count; i++) {
+            char a[16];
+            sprintf(a, "theme:%d", i);
+            add_row(&p, a, themes[i].name);
+        }
+        p.sel = theme - themes;
+        if (p.items) p.items[p.sel].starred = 1;   /* marks the one in use */
+        push(&p);
+    }
 }
 
 static void play_from(Page *p) {
@@ -428,6 +441,10 @@ void lib_open(void) {
             int y = atoi(it.id + 4);
             snprintf(extra, sizeof extra, "&type=byYear&fromYear=%d&toYear=%d", y, y + 9);
             ask_albums(it.name, extra);
+        } else if (!strncmp(it.id, "theme:", 6)) {
+            for (int i = 0; i < p->count; i++) p->items[i].starred = i == p->sel;
+            status_good = theme_set(atoi(it.id + 6));
+            strcpy(status, status_good ? "" : "Couldn't save the theme, is the SD card locked?");
         } else if (top) do_menu(it.id);
         else open_home(it.id);
         break;
@@ -500,7 +517,7 @@ const char *lib_title(void) {
 static void draw_typing(void) {
     static int tick;
     char t[128];
-    for (int r = 5; r < 21; r++) line(r, WHITE, "");
+    for (int r = 5; r < 21; r++) line(r, theme->text, "");
     snprintf(t, sizeof t, ">> %s  %s%s", typing == SEARCH ? "Find" : "Name", typed, ++tick / 30 % 2 ? "_" : "");
     picked(7, t);
     kb_draw(typing == SEARCH ? "SEARCH" : "CREATE");
@@ -519,13 +536,13 @@ void lib_draw(void) {
     for (int r = 0; r < ROWS; r++) {
         int i = from + r;
         char t[240];
-        if (i >= n) { line(5 + r, WHITE, ""); continue; }
+        if (i >= n) { line(5 + r, theme->text, ""); continue; }
         Item *it = &list[i];
         const char *kind = p->want == (ARTIST | ALBUM | SONG) ? it->kind == ARTIST ? "[artist] " : it->kind == ALBUM ? "[album] " : "" : "";
         int by = it->by[0] && !p->plain && it->kind != ARTIST;
         snprintf(t, sizeof t, "%s %s%s%s%s", i == p->sel ? ">>" : p->queue && i == qpos ? "|>" : it->starred ? " *" : "  ",
                  kind, it->name, by ? " - " : "", by ? it->by : "");
         if (i == p->sel) picked(5 + r, t);
-        else line(5 + r, WHITE, t);
+        else line(5 + r, theme->text, t);
     }
 }

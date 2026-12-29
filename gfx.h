@@ -2,15 +2,9 @@
 #define GFX_H
 #include <gctypes.h>
 
-/* same grid and colors as the old text console: 8x16 letters, row and col start at 1 */
+/* same grid as the old text console: 8x16 letters, row and col start at 1. colors are in theme.h */
 #define COL_X(c) (12 + (c) * 8)
 #define ROW_Y(r) (4 + (r) * 16)
-#define BLACK  0x000000FF
-#define RED    0x800000FF
-#define GREEN  0x008000FF
-#define YELLOW 0x808000FF
-#define CYAN   0x008080FF
-#define WHITE  0xCCCCCCFF
 
 void gfx_begin(void);
 void gfx_frame(void);   /* start drawing */
