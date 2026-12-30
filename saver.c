@@ -6,11 +6,12 @@
 #include "gfx.h"
 #include "player.h"
 #include "saver.h"
+#include "scenes.h"
 
-const char *const saver_names[] = {"Now playing", "Spinning Earth", "Matrix", "Snowfall", "Cityscape", "Starfield", "Fireworks", "Bouncing cover"};
+const char *const saver_names[] = {"Now playing", "Spinning Earth", "Matrix", "Snowfall", "Cityscape", "Starfield", "Fireworks", "Bouncing cover", "Day and night", "Pipes", "Aquarium"};
 const char *const wait_names[] = {"Never", "1 minute", "2 minutes", "3 minutes", "5 minutes", "10 minutes", "15 minutes", "30 minutes"};
 static const int minutes[] = {0, 1, 2, 3, 5, 10, 15, 30};
-const int saver_count = 8, wait_count = 8;
+const int saver_count = 11, wait_count = 8;
 int saver_which, saver_wait = 4, saver_preview;
 
 /* counted as 60 a second, on a 50 Hz tv it takes a bit longer */
@@ -231,6 +232,9 @@ void saver_draw(const void *cover, int fresh, const float *bars, const char *son
     case 4: cityscape(t); break;
     case 5: starfield(); break;
     case 6: fireworks(t); break;
-    default: bouncing(cover, fresh);
+    case 7: bouncing(cover, fresh); break;
+    case 8: sky_draw(t); break;
+    case 9: pipes_draw(t); break;
+    default: aquarium_draw(t);
     }
 }

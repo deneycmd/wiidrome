@@ -14,6 +14,8 @@
 #include "player.h"
 #include "theme.h"
 #include "saver.h"
+#include "clock.h"
+#include "options.h"
 
 int screen;
 static Account acct, trying;
@@ -74,7 +76,7 @@ static void draw_saver(void) {
     const void *cover = get_cover();
     player_bars(bars);
     saver_draw(cover, cover_new, bars, qlen ? now.name : "Silence. Deafening.", qlen ? now.by : "");
-    if (cover && (saver_which == 0 || saver_which == saver_count - 1)) cover_new = 0;
+    if (cover && (saver_which == 0 || saver_which == 7)) cover_new = 0;
 }
 
 /* 1 while the screensaver is up, and eats the buttons that woke it */
@@ -152,8 +154,12 @@ static void draw(void) {
     if (screen == PLAYER) draw_player();
     else lib_draw();
     rule(2);
-    snprintf(t, sizeof t, "~*~  W I I D R O M E  ~*~     %s", screen == PLAYER ? "NOW PLAYING" : lib_title());
-    line(3, theme->accent, t);
+    line(3, theme->accent, "~*~  W I I D R O M E  ~*~");
+    /* the title stops short of the clock */
+    const char *title = screen == PLAYER ? "NOW PLAYING" : lib_title();
+    int room = clock_left() - 32;
+    snprintf(t, sizeof t, "%.*s", fits(title, room > 68 - 27 ? 68 - 27 : room), title);
+    text(COL_X(31), ROW_Y(3), theme->accent, t, 41);
     rule(4);
     rule(21);
     snprintf(t, sizeof t, "%s %.*s   vol %d%%", st[state], fits(song, 40), song, volume * 100 / 255);
@@ -213,6 +219,7 @@ int main(void) {
     fatInitDefault();
     theme_load();
     saver_load();
+    options_load();
 
     screen = LIBRARY;
     lib_reset();
@@ -263,6 +270,7 @@ int main(void) {
         if (asleep) draw_saver();
         else if (screen == LOGIN) login_draw(status, connecting, logged_in);
         else draw();
+        if (!asleep) clock_draw();
         gfx_show();
     }
     player_stop();

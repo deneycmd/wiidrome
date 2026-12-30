@@ -162,6 +162,17 @@ void rect(float x, float y, float w, float h, u32 color) {
     quad(x, y, w, h, 4 / 512.0f, 8 / 256.0f, 0, 0, color);
 }
 
+void gradient(float x, float y, float w, float h, u32 top, u32 bottom) {
+    use_tex(0);
+    float s = 4 / 512.0f, t = 8 / 256.0f;
+    GX_Begin(GX_QUADS, GX_VTXFMT0, 4);
+    GX_Position2f32(x, y);         GX_Color1u32(top);    GX_TexCoord2f32(s, t);
+    GX_Position2f32(x + w, y);     GX_Color1u32(top);    GX_TexCoord2f32(s, t);
+    GX_Position2f32(x + w, y + h); GX_Color1u32(bottom); GX_TexCoord2f32(s, t);
+    GX_Position2f32(x, y + h);     GX_Color1u32(bottom); GX_TexCoord2f32(s, t);
+    GX_End();
+}
+
 void picture(float x, float y, float size, const void *pixels, int fresh) {
     static GXTexObj t;
     if (fresh) {

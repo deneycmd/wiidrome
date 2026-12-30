@@ -64,7 +64,7 @@ library.o: library.c C:/devkitPro/libogc/include/gccore.h \
  C:/devkitPro/libogc/include/wiiuse/wiiuse.h \
  C:/devkitPro/libogc/include/bte/bte.h \
  C:/devkitPro/libogc/include/bte/bd_addr.h library.h net.h player.h \
- audio.h theme.h saver.h
+ audio.h theme.h saver.h options.h
 C:/devkitPro/libogc/include/gccore.h:
 C:/devkitPro/libogc/include/ogc/dsp.h:
 C:/devkitPro/libogc/include/gctypes.h:
@@ -139,3 +139,4 @@ player.h:
 audio.h:
 theme.h:
 saver.h:
+options.h:

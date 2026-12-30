@@ -9,6 +9,7 @@
 #include "player.h"
 #include "theme.h"
 #include "saver.h"
+#include "options.h"
 
 #define ROWS 16
 #define STEP 500                /* albums and songs come in parts of this many */
@@ -374,9 +375,22 @@ static void choices(const char *title, const char *prefix, const char *const *na
     push(&p);
 }
 
+/* rows that change in place when A is pressed, their id is opt:<number> */
+static void toggles(const char *title, int first, int last) {
+    Page p = new_page(title, "", 0);
+    for (int i = first; i <= last; i++) {
+        char a[16], b[64];
+        snprintf(a, sizeof a, "opt:%d", i);
+        options_label(i, b, sizeof b);
+        add_row(&p, a, b);
+    }
+    push(&p);
+}
+
 static void open_settings(const char *id) {
     if (!strcmp(id, "settings")) {
         Page p = new_page("SETTINGS", "", 0);
+        add_row(&p, "set:clock", "Clock");
         add_row(&p, "set:themes", "Themes");
         add_row(&p, "set:saver", "Screensaver");
         push(&p);
@@ -384,9 +398,14 @@ static void open_settings(const char *id) {
         Page p = new_page("SCREENSAVER", "", 0);
         add_row(&p, "set:which", "Which screensaver");
         add_row(&p, "set:wait", "Start after inactivity");
+        add_row(&p, "set:sky", "Day and night options");
+        add_row(&p, "set:pipes", "Pipes options");
         add_row(&p, "set:preview", "Preview it now");
         push(&p);
-    } else if (!strcmp(id, "set:themes")) {
+    } else if (!strcmp(id, "set:clock")) toggles("CLOCK", CLOCK_SHOW, CLOCK_BLINK);
+    else if (!strcmp(id, "set:sky")) toggles("DAY AND NIGHT", SKY_TIME, SKY_SET);
+    else if (!strcmp(id, "set:pipes")) toggles("PIPES", PIPE_STYLE, PIPE_RESET);
+    else if (!strcmp(id, "set:themes")) {
         const char *names[32];
         for (int i = 0; i < theme_count; i++) names[i] = themes[i].name;
         choices("THEMES", "theme", names, theme_count, theme - themes);
@@ -470,6 +489,11 @@ void lib_open(void) {
             for (int i = 0; i < p->count; i++) p->items[i].starred = i == p->sel;
             status_good = theme_set(atoi(it.id + 6));
             strcpy(status, status_good ? "" : "Couldn't save the theme, is the SD card locked?");
+        } else if (!strncmp(it.id, "opt:", 4)) {
+            int o = atoi(it.id + 4);
+            status_good = options_step(o);
+            options_label(o, p->items[p->sel].name, sizeof p->items[p->sel].name);
+            strcpy(status, status_good ? "" : "Couldn't save the setting, is the SD card locked?");
         } else if (!strncmp(it.id, "set:", 4)) open_settings(it.id);
         else if (!strncmp(it.id, "sv:", 3) || !strncmp(it.id, "min:", 4)) {
             for (int i = 0; i < p->count; i++) p->items[i].starred = i == p->sel;

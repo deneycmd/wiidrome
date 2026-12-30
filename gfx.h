@@ -10,6 +10,7 @@ void gfx_begin(void);
 void gfx_frame(void);   /* start drawing */
 void gfx_show(void);    /* show it, waits for the tv so this is what gives us 60 fps */
 void rect(float x, float y, float w, float h, u32 color);
+void gradient(float x, float y, float w, float h, u32 top, u32 bottom);
 void text(float x, float y, u32 color, const char *s, int max);
 
 int fits(const char *s, int max);   /* how many bytes of s are max letters */
