@@ -4,7 +4,7 @@
   <p>Navidrome client for the Wii.</p>
 </div>
 
-A (not so) feature-rich Navidrome client targeting the Nintendo Wii, written in C and tested on both Dolphin Emulator and actual Wii hardware.
+A (not so) feature-rich Navidrome client targeting the Nintendo Wii, written in C and tested on real hardware.
 
 ### features:
 - login in the app, it remembers you (saves a token, not your password, http only for now)
