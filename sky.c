@@ -71,10 +71,10 @@ void sky_draw(int t) {
     float high = sinf(p * 3.14159f);
     if (sun) {
         u32 c = mix(0xFF5830FF, 0xFFF0A0FF, high);
-        for (int g = 4; g > 0; g--) disc(x, y, 26 + g * 9, (c & 0xFFFFFF00) | 22);
+        for (int g = 4; g > 0; g--) disc(x, y, 26 + g * 9 + 10 * music_beat, (c & 0xFFFFFF00) | 22);
         disc(x, y, 28, c);
     } else {
-        for (int g = 3; g > 0; g--) disc(x, y, 24 + g * 7, 0xC0D0FF12);
+        for (int g = 3; g > 0; g--) disc(x, y, 24 + g * 7 + 8 * music_beat, 0xC0D0FF12);
         disc(x, y, 24, 0xE8E8F0FF);
         disc(x - 8, y - 6, 5, 0xC0C4D4FF); disc(x + 7, y + 7, 7, 0xC8CCD8FF); disc(x + 9, y - 10, 3, 0xC0C4D4FF);
     }
@@ -96,7 +96,7 @@ void sky_draw(int t) {
     gradient(0, 320, 640, 160, water, mix(water, 0x000000FF, .6f));
     u32 shine = sun ? mix(0xFF704000, 0xFFF0C000, high) : 0xD0D8FF00;
     for (int n = 0; n < 24; n++) {
-        float w = (14 + n * 3) * (.7f + .3f * sinf(t / 17.0f + n * 1.7f)), sway = 8 * sinf(t / 41.0f + n);
+        float w = (14 + n * 3) * (.7f + .3f * sinf(t / 17.0f + n * 1.7f) + 1.6f * music_bar[n]), sway = 8 * sinf(t / 41.0f + n);
         rect(x - w / 2 + sway, 323 + n * 6, w, 2, shine | (int)((150 - n * 5) * (.35f + .65f * (1 - dark / 2)) * fminf(1, high * 5)));    /* fades at the ends */
     }
     /* the windows of one little house come on in the evening */

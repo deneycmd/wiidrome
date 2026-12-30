@@ -21,6 +21,7 @@ static const struct { const char *key, *name, *choices; int start; } defs[OPTION
     {"pline", "pipes.sh line", "Heavy|Light|Double|Dotted|Rounded|ASCII", 0},
     {"pjoint", "Windows 95 joints", "Mixed|Elbows|Balls|Teapots", 0},
     {"preset", "Start over when", "Half full|Full|Every 30 seconds", 0},
+    {"sync", "Sync with music", "Yes|No", 0},
 };
 int opt[OPTIONS];
 

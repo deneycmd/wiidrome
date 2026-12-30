@@ -387,6 +387,20 @@ static void toggles(const char *title, int first, int last) {
     push(&p);
 }
 
+/* saver 8 is day and night, 9 is pipes, only the chosen one shows its options */
+static void saver_rows(Page *p) {
+    char a[16], b[64];
+    p->count = 0;
+    add_row(p, "set:which", "Which screensaver");
+    add_row(p, "set:wait", "Start after inactivity");
+    if (saver_which == 8) add_row(p, "set:sky", "Day and night options");
+    if (saver_which == 9) add_row(p, "set:pipes", "Pipes options");
+    snprintf(a, sizeof a, "opt:%d", SYNC_MUSIC);
+    options_label(SYNC_MUSIC, b, sizeof b);
+    add_row(p, a, b);
+    add_row(p, "set:preview", "Preview it now");
+}
+
 static void open_settings(const char *id) {
     if (!strcmp(id, "settings")) {
         Page p = new_page("SETTINGS", "", 0);
@@ -396,11 +410,7 @@ static void open_settings(const char *id) {
         push(&p);
     } else if (!strcmp(id, "set:saver")) {
         Page p = new_page("SCREENSAVER", "", 0);
-        add_row(&p, "set:which", "Which screensaver");
-        add_row(&p, "set:wait", "Start after inactivity");
-        add_row(&p, "set:sky", "Day and night options");
-        add_row(&p, "set:pipes", "Pipes options");
-        add_row(&p, "set:preview", "Preview it now");
+        saver_rows(&p);
         push(&p);
     } else if (!strcmp(id, "set:clock")) toggles("CLOCK", CLOCK_SHOW, CLOCK_BLINK);
     else if (!strcmp(id, "set:sky")) toggles("DAY AND NIGHT", SKY_TIME, SKY_SET);
@@ -497,7 +507,10 @@ void lib_open(void) {
         } else if (!strncmp(it.id, "set:", 4)) open_settings(it.id);
         else if (!strncmp(it.id, "sv:", 3) || !strncmp(it.id, "min:", 4)) {
             for (int i = 0; i < p->count; i++) p->items[i].starred = i == p->sel;
-            if (it.id[0] == 's') saver_which = p->sel;
+            if (it.id[0] == 's') {
+                saver_which = p->sel;
+                saver_rows(&pages[top - 1]);     /* the menu we came from */
+            }
             else saver_wait = p->sel;
             status_good = saver_save();
             strcpy(status, status_good ? "" : "Couldn't save the setting, is the SD card locked?");

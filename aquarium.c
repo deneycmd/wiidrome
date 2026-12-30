@@ -12,7 +12,7 @@ static void oval(float cx, float cy, float rx, float ry, u32 c) {
 
 static void weed(float x, float tall, int t, u32 c) {
     for (int i = 0; i < tall; i += 5) {
-        float sway = sinf(t / 50.0f + x + i / 30.0f) * i / 12.0f;
+        float sway = sinf(t / 50.0f + x + i / 30.0f) * i / 12.0f * (1 + 1.5f * music_beat);
         float w = 9 - 6 * i / tall;
         rect(x + sway - w / 2, 440 - i, w, 6, c);
         if (i % 20 == 10) oval(x + sway + (i % 40 == 10 ? 7 : -7), 440 - i, 7, 3, c);
@@ -57,7 +57,7 @@ void aquarium_draw(int t) {
     for (int i = 0; i < 8; i++) weed(30 + i * 87, 70 + i * 53 % 90, t, 0x186848FF);
     for (int i = 0; i < 10; i++) {
         Fish *f = &school[i];
-        f->x += f->speed;
+        f->x += f->speed * (1 + 2.5f * music_level);
         if (f->x > 720 || f->x < -80) {        /* turns around off screen, at a new depth */
             f->speed = -f->speed;
             f->x = f->x > 0 ? 720 : -80;
@@ -73,9 +73,9 @@ void aquarium_draw(int t) {
     oval(250, 446, 34, 18, 0x505868FF); oval(282, 452, 20, 11, 0x687080FF); oval(500, 450, 26, 13, 0x585060FF);
     for (int i = 0; i < 6; i++) weed(60 + i * 118 + i * i * 7 % 40, 50 + i * 37 % 70, t + i * 40, 0x30A850FF);
     for (int i = 0; i < 50; i++) {
-        by[i] -= .5f + i % 4 * .25f;
+        by[i] -= (.5f + i % 4 * .25f) * (1 + 3 * music_level);
         if (by[i] < -8) by[i] = 440;
-        float x = bx[i] + 5 * sinf(t / 20.0f + i), r = 2 + i % 3;
+        float x = bx[i] + 5 * sinf(t / 20.0f + i), r = 2 + i % 3 + 2 * music_beat;
         oval(x, by[i], r, r, 0xD0F0FF60);
         rect(x - r / 2, by[i] - r / 2, 2, 2, 0xFFFFFFC0);
     }

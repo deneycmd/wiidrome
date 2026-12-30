@@ -4,6 +4,7 @@
 #include <string.h>
 #include "cover.h"
 #include "gfx.h"
+#include "options.h"
 #include "player.h"
 #include "saver.h"
 #include "scenes.h"
@@ -40,6 +41,27 @@ int saver_save(void) {     /* the folder was made by the login */
     return 0;
 }
 
+float music_level, music_beat, music_bar[BARS];
+int music_hit;
+
+static void listen(const float *bars) {
+    static float usual;
+    static int rest;
+    float all = 0, low = 0;
+    int on = !opt[SYNC_MUSIC];
+    for (int i = 0; i < BARS; i++) {
+        music_bar[i] = on ? bars[i] : 0;
+        all += music_bar[i] / BARS;
+        if (i < BARS / 4) low += music_bar[i] / (BARS / 4);
+    }
+    music_level += (all - music_level) * 0.15f;
+    /* a beat is the low end jumping over what it has been lately */
+    music_hit = rest <= 0 && low > usual * 1.15f + 0.04f;
+    usual += (low - usual) * 0.08f;
+    rest = music_hit ? 12 : rest - 1;
+    music_beat = music_hit ? 1 : music_beat * 0.9f;
+}
+
 static float rnd(float a, float b) { return a + (b - a) * (rand() % 10000) / 10000.0f; }
 
 static void disc(float cx, float cy, float r, u32 c) {
@@ -59,8 +81,9 @@ static void stars(int t, int height) {
 /* cover in the middle and the equalizer, the whole thing drifts so nothing burns in */
 static void now_playing(int t, const void *cover, int fresh, const float *bars, const char *song, const char *by) {
     int dx = 60 * sinf(t / 700.0f), dy = 20 * sinf(t / 430.0f);    /* whole pixels, or the letters smear */
-    if (cover) picture(200 + dx, 50 + dy, 240, cover, fresh);
-    else { disc(320 + dx, 170 + dy, 110, 0x303038FF); disc(320 + dx, 170 + dy, 34, 0x905020FF); }
+    int grow = music_beat * 12;
+    if (cover) picture(200 + dx - grow / 2, 50 + dy - grow / 2, 240 + grow, cover, fresh);
+    else { disc(320 + dx, 170 + dy, 110 + grow / 2, 0x303038FF); disc(320 + dx, 170 + dy, 34, 0x905020FF); }
     text(200 + dx, 300 + dy, 0xEEEEEEFF, song, 30);
     text(200 + dx, 318 + dy, 0x999999FF, by, 30);
     for (int i = 0; i < BARS; i++) {
@@ -110,11 +133,14 @@ static void earth(int t) {
             }
         ready = 1;
     }
+    static float spin;
+    spin = fmodf(spin + 0.2f + music_level * 1.2f, 360);
     stars(t, 480);
+    if (music_beat > 0.05f) disc(320, 240, 160 + 14 * music_beat, 0x4090FF00 | (int)(60 * music_beat));
     for (int j = 0; j < 80; j++)
         for (int i = 0; i < 80; i++) {
             if (lat[j][i] == 999) continue;
-            int lo = (lon[j][i] + 720 - t / 5 % 360) % 360, la = lat[j][i];
+            int lo = (lon[j][i] + 720 - (int)spin) % 360, la = lat[j][i];
             u32 base = la > 76 || la < -68 ? 0xE0E8F0 : map[(89 - la) / 2][lo / 2] ? 0x38A048 : 0x1858B0;
             float x = (i - 39.5f) / 40, y = (j - 39.5f) / 40;
             float light = 0.25f + 0.75f * sqrtf(1 - x * x - y * y);
@@ -127,7 +153,7 @@ static void matrix(int t) {
     static float head[64], speed[64];
     for (int c = 0; c < 64; c++) {
         if (!speed[c] || head[c] > 48) head[c] = rnd(-30, 0), speed[c] = rnd(0.12f, 0.45f);
-        head[c] += speed[c];
+        head[c] += speed[c] * (1 + 2.5f * music_level);
         for (int i = 0; i < 18; i++) {
             int row = (int)head[c] - i;
             if (row < 0 || row >= 30) continue;
@@ -143,9 +169,9 @@ static void snow(int t) {
     for (int i = 0; i < 260; i++) {
         int near = i % 3 + 1;
         if (!ready || y[i] > 460) x[i] = rnd(0, 640), y[i] = ready ? rnd(-20, 0) : rnd(0, 460);
-        y[i] += near * 0.45f;
+        y[i] += near * 0.45f * (1 + 2 * music_level);
         x[i] += sinf(t / 90.0f + i) * 0.3f * near;
-        rect(x[i], y[i], near + 1, near + 1, 0xFFFFFF00 | (60 + near * 60));
+        rect(x[i], y[i], near + 1 + 2 * music_beat, near + 1 + 2 * music_beat, 0xFFFFFF00 | (60 + near * 60));
     }
     ready = 1;
     for (int i = 0; i < 640; i += 4) {
@@ -166,7 +192,8 @@ static void cityscape(int t) {
             for (int wy = 480 - h + 10; wy < 462; wy += 18)
                 for (int wx = x + 8; wx + 6 < x + w - 4; wx += 14) {
                     u32 n = (wx * 7919u + wy * 104729u) >> 3;   /* some lights go on and off */
-                    if ((n + (t + n % 900) / (600 + n % 900)) % 4 == 0)
+                    float eq = music_level > 0.02f ? music_bar[(wx < 0 ? 0 : wx) * BARS / 700] : 0;
+                    if (eq > 0 ? 480 - wy < eq * h : (n + (t + n % 900) / (600 + n % 900)) % 4 == 0)
                         rect(wx, wy, 6, 9, layer ? 0xFFD060FF : 0x908050FF);
                 }
             x += w + 4;
@@ -177,7 +204,7 @@ static void cityscape(int t) {
 static void starfield(void) {
     static float x[300], y[300], z[300];
     for (int i = 0; i < 300; i++) {
-        z[i] -= 0.006f;
+        z[i] -= 0.006f + 0.025f * music_level;
         if (z[i] < 0.05f) x[i] = rnd(-1, 1), y[i] = rnd(-1, 1), z[i] = rnd(0.3f, 1);
         float sx = 320 + x[i] / z[i] * 160, sy = 240 + y[i] / z[i] * 160, s = 1 + (1 - z[i]) * 3;
         if (sx < 0 || sx > 640 || sy < 0 || sy > 480) z[i] = 0;
@@ -190,7 +217,7 @@ static void fireworks(int t) {
     static const u32 colors[] = {0xFF505000, 0x50FF7000, 0x60A0FF00, 0xFFD04000, 0xFF60E000, 0x50F0F000};
     static int next;
     stars(t, 400);
-    if (t % 35 == 0) {
+    if (music_level > 0.02f ? music_hit : t % 35 == 0) {
         float cx = rnd(100, 540), cy = rnd(70, 250);
         u32 c = colors[rand() % 6];
         for (int i = 0; i < 80; i++, next = (next + 1) % 400) {
@@ -212,10 +239,12 @@ static void bouncing(const void *cover, int fresh) {
     static int c;
     static const u32 colors[] = {0xFF5050FF, 0x50FF70FF, 0x60A0FFFF, 0xFFD040FF, 0xFF60E0FF};
     float w = COVER, h = COVER;
-    x += vx, y += vy;
-    if (x < 0 || x > 640 - w) vx = -vx, x += vx, c = (c + 1) % 5;
-    if (y < 0 || y > 480 - h) vy = -vy, y += vy, c = (c + 1) % 5;
-    rect(x - 4, y - 4, w + 8, h + 8, colors[c]);
+    float go = 1 + 2 * music_level;
+    x += vx * go, y += vy * go;
+    if (x < 0 || x > 640 - w) vx = -vx, x += vx * go, c = (c + 1) % 5;
+    if (y < 0 || y > 480 - h) vy = -vy, y += vy * go, c = (c + 1) % 5;
+    float rim = 4 + 8 * music_beat;
+    rect(x - rim, y - rim, w + 2 * rim, h + 2 * rim, colors[c]);
     if (cover) picture(x, y, COVER, cover, fresh);
     else { rect(x, y, w, h, 0x101018FF); text(x + 40, y + 64, colors[c], "WIIDROME", 8); }
 }
@@ -223,6 +252,7 @@ static void bouncing(const void *cover, int fresh) {
 void saver_draw(const void *cover, int fresh, const float *bars, const char *song, const char *by) {
     static int t;
     t++;
+    listen(bars);
     rect(0, 0, 640, 480, saver_which == 3 ? 0x101C38FF : 0x000000FF);
     switch (saver_which) {
     case 0: now_playing(t, cover, fresh, bars, song, by); break;

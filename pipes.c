@@ -145,7 +145,11 @@ void pipes_draw(int t) {
     was = now;
     last = t;
     static const int wait[] = {12, 6, 2};
-    if (t % wait[opt[PIPE_SPEED]] == 0)
+    static float due;
+    due += 1 + 2 * music_level;
+    int steps = music_hit;
+    if (due >= wait[opt[PIPE_SPEED]]) due = 0, steps++;
+    while (steps--)
         for (int i = 0; i < counts[opt[PIPE_COUNT]] && nseg < MAXSEG; i++) grow(i);
     age++;
     int full = opt[PIPE_RESET] == 0 ? filled > W * H / 2 : opt[PIPE_RESET] == 1 ? filled > W * H * 9 / 10 : age > 1800;
